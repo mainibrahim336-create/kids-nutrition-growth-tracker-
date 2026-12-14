@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NutriGrow Kids — AI Kids Nutrition &amp; Growth Tracker</title>
+  <meta name="description" content="AI-powered Kids Nutrition & Growth Tracker featuring WHO growth-chart percentile analysis, structured diet assessment, personalized meal suggestions, picky-eating tips, and growth alerts." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Header -->
+    <header class="mobile-topbar">
+      <button id="menuToggleBtn" class="icon-btn" aria-label="Toggle navigation menu" aria-expanded="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="brand-inline">
+        <span class="brand-logo" aria-hidden="true">🌱</span>
+        <span>NutriGrow Kids</span>
+      </div>
+      <button id="mobileAddChildBtn" class="btn btn-sm btn-primary">+ Child</button>
+    </header>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-badge" aria-hidden="true">🌱</div>
+          <div>
+            <h1 class="brand-title">NutriGrow Kids</h1>
+            <p class="brand-sub">AI Growth &amp; Nutrition</p>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close navigation menu">✕</button>
+      </div>
+
+      <!-- Active Child Selector -->
+      <div class="child-switcher-card">
+        <div class="child-switcher-label">
+          <span>Active Child Profile</span>
+          <button id="manageProfilesBtn" class="link-btn" type="button">Manage</button>
+        </div>
+        <div id="childSelectWrap" class="child-select-wrap">
+          <select id="activeChildSelect" aria-label="Select active child profile"></select>
+        </div>
+        <div id="activeChildSummary" class="active-child-meta"></div>
+        <button id="addChildBtn" class="btn btn-secondary btn-full btn-sm" type="button">+ Add Child Profile</button>
+      </div>
+
+      <nav class="nav-list" role="tablist" aria-orientation="vertical">
+        <button class="nav-item active" data-tab="overview" role="tab" aria-selected="true">
+          <span class="nav-icon">📊</span>
+          <span>Overview Dashboard</span>
+        </button>
+        <button class="nav-item" data-tab="growth" role="tab" aria-selected="false">
+          <span class="nav-icon">📈</span>
+          <span>Growth Charts &amp; Logs</span>
+        </button>
+        <button class="nav-item" data-tab="nutrition" role="tab" aria-selected="false">
+          <span class="nav-icon">🥗</span>
+          <span>Nutrition Assessment</span>
+        </button>
+        <button class="nav-item" data-tab="meals" role="tab" aria-selected="false">
+          <span class="nav-icon">🤖</span>
+          <span>AI Meal Suggestions</span>
+        </button>
+        <button class="nav-item" data-tab="picky" role="tab" aria-selected="false">
+          <span class="nav-icon">🥕</span>
+          <span>Picky-Eating Tips</span>
+        </button>
+        <button class="nav-item" data-tab="alerts" role="tab" aria-selected="false">
+          <span class="nav-icon">🔔</span>
+          <span>Growth Alerts</span>
+          <span id="navAlertBadge" class="nav-badge hidden">0</span>
+        </button>
+        <button class="nav-item" data-tab="about" role="tab" aria-selected="false">
+          <span class="nav-icon">🧠</span>
+          <span>AI &amp; Project Guide</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="openAiSettingsBtn" class="btn btn-ghost btn-full btn-sm" type="button">⚙️ AI Engine Settings</button>
+        <div class="data-actions">
+          <button id="exportDataBtn" class="btn btn-ghost btn-xs" type="button">Export JSON</button>
+          <label class="btn btn-ghost btn-xs file-label">
+            Import JSON
+            <input id="importDataInput" type="file" accept="application/json" hidden />
+          </label>
+          <button id="resetDemoBtn" class="btn btn-ghost btn-xs text-danger" type="button">Reset Demo</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- Top Context Bar -->
+      <div class="context-bar no-print">
+        <div>
+          <h2 id="pageTitle" class="page-title">Overview Dashboard</h2>
+          <p id="pageSubtitle" class="page-subtitle">Real-time growth percentiles, nutrition score, and AI insights</p>
+        </div>
+        <div class="context-actions">
+          <button id="quickLogMeasureBtn" class="btn btn-secondary btn-sm" type="button">+ Log Height / Weight</button>
+          <button id="quickLogMealBtn" class="btn btn-primary btn-sm" type="button">+ Log Meal</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: OVERVIEW DASHBOARD -->
+      <section id="tab-overview" class="tab-panel active" role="tabpanel">
+        <!-- KPI Cards -->
+        <div class="kpi-grid" id="overviewKpis"></div>
+
+        <!-- Alert Banner if any -->
+        <div id="overviewAlertStrip" class="alert-strip hidden"></div>
+
+        <div class="grid-two-col">
+          <!-- Mini Growth Trajectory -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>Growth Trajectory (WHO Percentiles)</h3>
+                <p class="muted">Height-for-age &amp; Weight-for-age status</p>
+              </div>
+              <button class="link-btn" data-goto="growth" type="button">Full Charts →</button>
+            </div>
+            <div id="overviewMiniChart" class="chart-box"></div>
+          </article>
+
+          <!-- Structured Nutrition Balance -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>7-Day Nutrition Balance</h3>
+                <p class="muted">Structured food-group adequacy vs. pediatric targets</p>
+              </div>
+              <button class="link-btn" data-goto="nutrition" type="button">Log Food →</button>
+            </div>
+            <div id="overviewNutritionBars" class="nutrition-bars-box"></div>
+          </article>
+        </div>
+
+        <div class="grid-two-col">
+          <!-- AI Quick Recommendation -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>AI Nutritionist Snapshot</h3>
+                <p class="muted" id="aiEngineModeLabel">Structured AI + LLM Recommendation Engine</p>
+              </div>
+              <button class="link-btn" data-goto="meals" type="button">Full Meal Plan →</button>
+            </div>
+            <div id="overviewAiSummary" class="ai-summary-box"></div>
+          </article>
+
+          <!-- Recent Activity & Eating Habits -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>Recent Meals &amp; Eating Habits</h3>
+                <p class="muted">Latest entries &amp; picky-eating signals</p>
+              </div>
+              <button class="link-btn" data-goto="picky" type="button">Picky-Eating Tips →</button>
+            </div>
+            <div id="overviewRecentLogs" class="recent-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- TAB 2: GROWTH CHARTS & MEASUREMENTS -->
+      <section id="tab-growth" class="tab-panel" role="tabpanel">
+        <div class="grid-sidebar-form">
+          <!-- Log Measurement Form -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>Log Height &amp; Weight</h3>
+                <p class="muted">Auto-calculates WHO Z-scores &amp; percentiles</p>
+              </div>
+            </div>
+            <form id="measurementForm" class="stack-form">
+              <div class="form-row">
+                <label>
+                  <span>Measurement Date</span>
+                  <input type="date" id="mDate" required />
+                </label>
+              </div>
+              <div class="form-row two-col">
+                <label>
+                  <span>Height (cm)</span>
+                  <input type="number" id="mHeight" step="0.1" min="35" max="200" placeholder="e.g. 103.5" required />
+                </label>
+                <label>
+                  <span>Weight (kg)</span>
+                  <input type="number" id="mWeight" step="0.1" min="1.5" max="120" placeholder="e.g. 16.2" required />
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  <span>Notes (optional)</span>
+                  <input type="text" id="mNote" maxlength="120" placeholder="e.g. Pediatric checkup, post-illness" />
+                </label>
+              </div>
+              <div id="liveCalcPreview" class="live-preview muted">Enter height &amp; weight to preview BMI and WHO percentiles.</div>
+              <button type="submit" class="btn btn-primary btn-full">Save Measurement</button>
+            </form>
+          </article>
+
+          <!-- Interactive WHO Growth Chart -->
+          <article class="card">
+            <div class="card-header wrap-header">
+              <div>
+                <h3>WHO Growth Chart Analysis</h3>
+                <p class="muted">3rd, 15th, 50th, 85th &amp; 97th percentile reference bands</p>
+              </div>
+              <div class="segmented-control" role="group" aria-label="Select growth metric">
+                <button type="button" class="seg-btn active" data-metric="height">Height-for-Age</button>
+                <button type="button" class="seg-btn" data-metric="weight">Weight-for-Age</button>
+                <button type="button" class="seg-btn" data-metric="bmi">BMI-for-Age</button>
+              </div>
+            </div>
+            <div id="growthChartContainer" class="svg-chart-wrap"></div>
+            <div id="growthVelocityInsight" class="insight-callout"></div>
+          </article>
+        </div>
+
+        <!-- Measurement History Table -->
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3>Measurement History &amp; Structured Percentile Analysis</h3>
+              <p class="muted">All recorded checkpoints with age, BMI, Z-scores, and percentile bands</p>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Age</th>
+                  <th>Height (cm)</th>
+                  <th>Weight (kg)</th>
+                  <th>BMI</th>
+                  <th>Height %ile</th>
+                  <th>Weight %ile</th>
+                  <th>BMI %ile</th>
+                  <th>Notes</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="measurementTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- TAB 3: NUTRITION ASSESSMENT -->
+      <section id="tab-nutrition" class="tab-panel" role="tabpanel">
+        <div class="grid-sidebar-form">
+          <!-- Log Meal Form -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>Log Meal &amp; Eating Behavior</h3>
+                <p class="muted">Track food groups, hydration, and picky habits</p>
+              </div>
+            </div>
+            <form id="mealForm" class="stack-form">
+              <div class="form-row two-col">
+                <label>
+                  <span>Date</span>
+                  <input type="date" id="mealDate" required />
+                </label>
+                <label>
+                  <span>Meal Type</span>
+                  <select id="mealType">
+                    <option value="Breakfast">Breakfast</option>
+                    <option value="Lunch">Lunch</option>
+                    <option value="Snack">Snack</option>
+                    <option value="Dinner">Dinner</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  <span>What did the child eat?</span>
+                  <input type="text" id="mealName" maxlength="120" placeholder="e.g. Oatmeal with banana &amp; peanut butter" required />
+                </label>
+              </div>
+              <div class="form-row">
+                <span class="field-label">Food Groups Included (servings)</span>
+                <div class="serving-grid">
+                  <label class="serving-pill">🥩 Protein <input type="number" id="fgProtein" min="0" max="5" step="0.5" value="1" /></label>
+                  <label class="serving-pill">🥦 Veggies <input type="number" id="fgVeggies" min="0" max="5" step="0.5" value="0" /></label>
+                  <label class="serving-pill">🍎 Fruits <input type="number" id="fgFruits" min="0" max="5" step="0.5" value="1" /></label>
+                  <label class="serving-pill">🌾 Whole Grains <input type="number" id="fgGrains" min="0" max="5" step="0.5" value="1" /></label>
+                  <label class="serving-pill">🥛 Dairy/Ca <input type="number" id="fgDairy" min="0" max="5" step="0.5" value="1" /></label>
+                  <label class="serving-pill">🍬 Added Sugar <input type="number" id="fgSugar" min="0" max="5" step="0.5" value="0" /></label>
+                </div>
+              </div>
+              <div class="form-row two-col">
+                <label>
+                  <span>Water Cups (250ml)</span>
+                  <input type="number" id="mealWater" min="0" max="10" step="0.5" value="1" />
+                </label>
+                <label>
+                  <span>Eating Behavior</span>
+                  <select id="mealBehavior">
+                    <option value="Ate well">Ate well (balanced)</option>
+                    <option value="Refused veggies">Refused veggies</option>
+                    <option value="Small portion">Small portion / low appetite</option>
+                    <option value="Requested snacks only">Requested snacks / sweets only</option>
+                    <option value="Tried new food">Tried a new food!</option>
+                  </select>
+                </label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-full">Save Meal Entry</button>
+            </form>
+          </article>
+
+          <!-- Nutrition Score & Structured Analysis -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>Structured Nutrition Assessment</h3>
+                <p class="muted">7-day intake vs. age-adjusted pediatric nutritional targets</p>
+              </div>
+              <div id="nutritionScoreBadge" class="score-ring"></div>
+            </div>
+            <div id="nutritionAssessmentDetail"></div>
+          </article>
+        </div>
+
+        <!-- Meal History -->
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3>Recent Meal &amp; Habit Log</h3>
+              <p class="muted">Filterable daily nutrition timeline</p>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Meal</th>
+                  <th>Description</th>
+                  <th>Food Groups</th>
+                  <th>Water</th>
+                  <th>Behavior</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="mealTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- TAB 4: AI MEAL SUGGESTIONS & LLM COACH -->
+      <section id="tab-meals" class="tab-panel" role="tabpanel">
+        <div class="grid-two-col">
+          <!-- Personalized Daily Meal Plan -->
+          <article class="card">
+            <div class="card-header wrap-header">
+              <div>
+                <h3>AI Personalized Daily Meal Plan</h3>
+                <p class="muted" id="mealPlanSubtitle">Tailored to nutrient gaps, age &amp; preferences</p>
+              </div>
+              <div class="btn-group">
+                <button id="regeneratePlanBtn" class="btn btn-secondary btn-sm" type="button">↻ Regenerate Plan</button>
+                <button id="runLlmPlanBtn" class="btn btn-primary btn-sm" type="button">✨ Ask LLM Coach</button>
+              </div>
+            </div>
+            <div id="mealPlanCards" class="meal-plan-list"></div>
+          </article>
+
+          <!-- Interactive LLM Nutritionist Chat -->
+          <article class="card chat-card">
+            <div class="card-header">
+              <div>
+                <h3>AI Pediatric Nutritionist Assistant</h3>
+                <p class="muted">Context-aware advice using growth percentiles &amp; food logs</p>
+              </div>
+              <span id="llmStatusPill" class="pill pill-green">Built-in AI Ready</span>
+            </div>
+            <div id="aiChatMessages" class="chat-messages"></div>
+            <div class="quick-prompts">
+              <button type="button" class="chip-btn" data-prompt="Build a high-iron lunchbox for a picky eater">Iron-rich lunchbox</button>
+              <button type="button" class="chip-btn" data-prompt="Why is my child's weight percentile dropping and what foods help?">Weight gain foods</button>
+              <button type="button" class="chip-btn" data-prompt="Healthy snack swaps to reduce added sugar">Low-sugar snacks</button>
+            </div>
+            <form id="aiChatForm" class="chat-input-row">
+              <input id="aiChatInput" type="text" placeholder="Ask about meals, portions, picky eating, or growth..." required />
+              <button class="btn btn-primary" type="submit">Send</button>
+            </form>
+          </article>
+        </div>
+      </section>
+
+      <!-- TAB 5: PICKY-EATING TIPS -->
+      <section id="tab-picky" class="tab-panel" role="tabpanel">
+        <article class="card">
+          <div class="card-header wrap-header">
+            <div>
+              <h3>Personalized Picky-Eating Action Plan</h3>
+              <p class="muted">Triggered by your child's logged meal behaviors + evidence-based pediatric strategies</p>
+            </div>
+            <input id="pickySearchInput" class="search-input" type="search" placeholder="Search challenge (e.g. veggies, texture, milk)..." />
+          </div>
+          <div id="pickyPersonalizedBanner" class="insight-callout"></div>
+          <div class="filter-chips" id="pickyCategoryFilters">
+            <button class="chip-btn active" data-cat="all" type="button">All Strategies</button>
+            <button class="chip-btn" data-cat="veggies" type="button">Veggie Refusal</button>
+            <button class="chip-btn" data-cat="texture" type="button">Texture &amp; Sensory</button>
+            <button class="chip-btn" data-cat="appetite" type="button">Small Appetite</button>
+            <button class="chip-btn" data-cat="sugar" type="button">Snack &amp; Sugar Battles</button>
+          </div>
+          <div id="pickyTipsGrid" class="tips-grid"></div>
+        </article>
+      </section>
+
+      <!-- TAB 6: GROWTH ALERTS & PEDIATRIC REPORT -->
+      <section id="tab-alerts" class="tab-panel" role="tabpanel">
+        <div class="card">
+          <div class="card-header wrap-header">
+            <div>
+              <h3>Growth Alerts &amp; Early-Warning Analysis</h3>
+              <p class="muted">Automated detection of percentile shifts, BMI flags, and chronic nutrition gaps</p>
+            </div>
+            <button id="printReportBtn" class="btn btn-secondary btn-sm no-print" type="button">🖨️ Print Pediatrician Summary</button>
+          </div>
+          <div id="alertsDetailList" class="alerts-stack"></div>
+        </div>
+
+        <article class="card print-section">
+          <div class="card-header">
+            <div>
+              <h3>Pediatrician Visit Summary Report</h3>
+              <p class="muted">Structured growth + nutrition summary ready to share with a clinician</p>
+            </div>
+          </div>
+          <div id="pediatricianReportBox" class="report-box"></div>
+        </article>
+      </section>
+
+      <!-- TAB 7: AI & PROJECT GUIDE -->
+      <section id="tab-about" class="tab-panel" role="tabpanel">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3>Project Description &amp; AI Architecture</h3>
+              <p class="muted">Built to fulfill the Semester Guide specification for Kids Nutrition &amp; Growth Tracker</p>
+            </div>
+          </div>
+          <div class="about-grid">
+            <div class="about-block">
+              <h4>1. Project Idea &amp; Problem Solved</h4>
+              <p><strong>Kids Nutrition &amp; Growth Tracker (NutriGrow Kids)</strong> helps parents monitor children's physical growth, detect unhealthy or picky eating patterns early, and maintain balanced daily nutrition without guesswork.</p>
+            </div>
+            <div class="about-block">
+              <h4>2. AI Technique: Growth-Chart Analysis</h4>
+              <p>Uses <strong>WHO Child Growth Standards LMS Box-Cox modeling</strong> (<em>L, M, S</em> parameters for ages 0–12 years) to compute exact Z-scores and percentiles for Height-for-Age, Weight-for-Age, and BMI-for-Age, plus multi-point growth velocity and percentile-crossing alert detection.</p>
+            </div>
+            <div class="about-block">
+              <h4>3. AI Technique: Structured Data Analysis</h4>
+              <p>Aggregates 7-day structured meal logs across 6 food groups (Protein, Vegetables, Fruits, Whole Grains, Dairy/Calcium, Added Sugar), water intake, and mealtime behavior tags to compute a weighted <strong>Nutrition Balance Score (0–100)</strong> and identify specific nutrient deficits.</p>
+            </div>
+            <div class="about-block">
+              <h4>4. AI Technique: LLM-Based Recommendations</h4>
+              <p>Combines a context-aware structured reasoning engine (working offline with zero setup) with an optional live <strong>Google Gemini / OpenAI-compatible LLM integration</strong> that turns the child's growth metrics, allergies, and nutrient gaps into tailored meal plans and picky-eating coaching.</p>
+            </div>
+          </div>
+          <div class="disclaimer-box">
+            <strong>Medical Disclaimer:</strong> This application is an educational and parent-tracking tool aligned with public WHO growth reference curves and pediatric nutrition guidelines. It does not replace professional medical advice, diagnosis, or treatment from a licensed pediatrician.
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: Child Profile Add / Edit / Manage -->
+  <div id="childModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="childModalTitle">
+    <div class="modal-backdrop" data-close-modal="childModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="childModalTitle">Add Child Profile</h3>
+        <button class="icon-btn" data-close-modal="childModal" aria-label="Close modal">✕</button>
+      </div>
+      <form id="childForm" class="stack-form">
+        <input type="hidden" id="cId" />
+        <div class="form-row two-col">
+          <label>
+            <span>Child's Name</span>
+            <input type="text" id="cName" maxlength="40" required placeholder="e.g. Ayaan" />
+          </label>
+          <label>
+            <span>Sex (for WHO chart)</span>
+            <select id="cSex">
+              <option value="boy">Boy</option>
+              <option value="girl">Girl</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row two-col">
+          <label>
+            <span>Date of Birth</span>
+            <input type="date" id="cDob" required />
+          </label>
+          <label>
+            <span>Picky-Eating Level</span>
+            <select id="cPickyLevel">
+              <option value="low">Low (Eats most foods)</option>
+              <option value="moderate">Moderate (Selective)</option>
+              <option value="high">High (Very picky)</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            <span>Dietary Preferences / Allergies</span>
+            <input type="text" id="cDiet" maxlength="100" placeholder="e.g. Nut-free, Halal, Vegetarian, Lactose-sensitive" />
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button id="deleteChildBtn" type="button" class="btn btn-danger-outline hidden">Delete Profile</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close-modal="childModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AI Engine Settings -->
+  <div id="aiSettingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="aiSettingsTitle">
+    <div class="modal-backdrop" data-close-modal="aiSettingsModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="aiSettingsTitle">AI &amp; LLM Engine Settings</h3>
+        <button class="icon-btn" data-close-modal="aiSettingsModal" aria-label="Close modal">✕</button>
+      </div>
+      <form id="aiSettingsForm" class="stack-form">
+        <p class="muted">By default, NutriGrow uses its built-in <strong>Structured Pediatric AI Engine</strong> (100% offline, instant). Optionally connect a live LLM API key (stored only in your browser's localStorage) for generative Gemini/OpenAI meal &amp; coaching responses.</p>
+        <div class="form-row">
+          <label>
+            <span>AI Mode</span>
+            <select id="aiModeSelect">
+              <option value="builtin">Built-in Structured AI Engine (No API key needed)</option>
+              <option value="gemini">Google Gemini API (Live LLM)</option>
+              <option value="openai">OpenAI-Compatible API (Live LLM)</option>
+            </select>
+          </label>
+        </div>
+        <div id="apiKeyFields" class="stack-form hidden">
+          <div class="form-row">
+            <label>
+              <span>API Key (saved locally in browser)</span>
+              <input type="password" id="aiApiKey" placeholder="Paste API key..." autocomplete="off" />
+            </label>
+          </div>
+          <div class="form-row">
+            <label>
+              <span>Model Name</span>
+              <input type="text" id="aiModelName" placeholder="gemini-2.5-flash or gpt-4o-mini" />
+            </label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="aiSettingsModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="./js/who-standards.js"></script>
+  <script src="./js/demo-data.js"></script>
+  <script src="./js/ai-engine.js"></script>
+  <script src="./js/charts.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
