@@ -17,11 +17,6 @@ window.DemoData = (function () {
   function createInitialState() {
     return {
       activeChildId: 'child-ayaan',
-      aiSettings: {
-        mode: 'builtin',
-        apiKey: '',
-        model: 'gemini-2.5-flash'
-      },
       children: [
         {
           id: 'child-ayaan',
