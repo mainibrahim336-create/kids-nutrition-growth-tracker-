@@ -2,13 +2,13 @@
   const STORAGE_KEY = 'nutrigrow_v1_state';
 
   const TAB_META = {
-    overview: ['Overview Dashboard', 'Growth percentiles, nutrition balance, and daily meal ideas'],
+    overview: ['Overview Dashboard', 'Real-time growth percentiles, nutrition score, and AI insights'],
     growth: ['Growth Charts & Logs', 'WHO LMS percentile curves, Z-scores, and growth velocity tracking'],
     nutrition: ['Nutrition Assessment', 'Structured 7-day food group analysis, hydration, and meal behaviors'],
-    meals: ['Meal Suggestions & Swaps', 'Personalized daily meal plans and kid-friendly food swaps'],
+    meals: ['AI Meal Suggestions & Coach', 'Personalized daily meal plans and pediatric nutrition Q&A'],
     picky: ['Picky-Eating Playbook', 'Evidence-based feeding strategies tailored to logged habits'],
     alerts: ['Growth Alerts & Report', 'Early-warning flags and pediatrician-ready visit summary'],
-    about: ['Parent Guide', 'WHO growth standards, daily food group targets, and helpful guidance']
+    about: ['AI & Project Guide', 'Architecture mapping to the Semester Project specification']
   };
 
   let state = null;
@@ -16,6 +16,7 @@
   let currentMetric = 'height';
   let mealPlanSeed = 0;
   let pickyCategory = 'all';
+  let chatHistory = [];
   state = loadState();
 
   function loadState() {
@@ -102,8 +103,8 @@
 
     renderChildSelector();
 
-    const growth = NutritionEngine.analyzeGrowth(child);
-    const nutrition = NutritionEngine.analyzeNutrition(child);
+    const growth = AIEngine.analyzeGrowth(child);
+    const nutrition = AIEngine.analyzeNutrition(child);
     const allAlerts = [...growth.alerts, ...nutrition.alerts];
     const attentionAlerts = allAlerts.filter(a => a.severity === 'high' || a.severity === 'watch');
 
@@ -114,6 +115,19 @@
       badge.classList.remove('hidden');
     } else {
       badge.classList.add('hidden');
+    }
+
+    // Update AI status pill
+    const pill = document.getElementById('llmStatusPill');
+    const modeLabel = document.getElementById('aiEngineModeLabel');
+    if (state.aiSettings?.mode !== 'builtin' && state.aiSettings?.apiKey) {
+      pill.textContent = `Live LLM (${state.aiSettings.mode.toUpperCase()})`;
+      pill.className = 'pill pill-blue';
+      modeLabel.textContent = `Live ${state.aiSettings.mode.toUpperCase()} + Structured Data Analysis`;
+    } else {
+      pill.textContent = 'Built-in AI Ready';
+      pill.className = 'pill pill-green';
+      modeLabel.textContent = 'Structured AI + Pediatric Rules Engine';
     }
 
     renderOverview(child, growth, nutrition, attentionAlerts);
@@ -177,8 +191,8 @@
 
     GrowthCharts.renderNutritionBars(document.getElementById('overviewNutritionBars'), nutrition);
 
-    const plan = NutritionEngine.buildMealPlan(child, growth, nutrition, mealPlanSeed);
-    document.getElementById('overviewMealSummary').innerHTML = `
+    const plan = AIEngine.buildMealPlan(child, growth, nutrition, mealPlanSeed);
+    document.getElementById('overviewAiSummary').innerHTML = `
       <p class="muted" style="margin-bottom:10px;"><strong>Focus:</strong> ${escapeHtml(plan.focusSummary)}</p>
       <div class="meal-plan-list">
         ${plan.slots.slice(0, 2).map(s => `
@@ -288,7 +302,7 @@
   }
 
   function renderMealsTab(child, growth, nutrition) {
-    const plan = NutritionEngine.buildMealPlan(child, growth, nutrition, mealPlanSeed);
+    const plan = AIEngine.buildMealPlan(child, growth, nutrition, mealPlanSeed);
     document.getElementById('mealPlanSubtitle').textContent = plan.focusSummary;
 
     document.getElementById('mealPlanCards').innerHTML = plan.slots.map((s, idx) => `
@@ -308,16 +322,18 @@
       </div>
     `).join('');
 
-    document.getElementById('healthySwapsList').innerHTML = plan.swaps.map(sw => `
-      <div class="meal-slot-card">
-        <div class="meal-slot-top">
-          <span class="pill pill-amber">Swap This</span>
-          <span class="pill pill-blue">Healthy Upgrade</span>
-        </div>
-        <div style="font-size:0.88rem;"><span class="muted">${escapeHtml(sw.from)}</span> → <strong>${escapeHtml(sw.to)}</strong></div>
-        <p class="muted">${escapeHtml(sw.benefit)}</p>
-      </div>
+    // Ensure welcome message in chat
+    const chatBox = document.getElementById('aiChatMessages');
+    if (chatHistory.length === 0) {
+      chatHistory.push({
+        role: 'ai',
+        text: `Hi! I'm your NutriGrow AI Pediatric Nutritionist. Ask me for meal swaps, picky-eating hacks, or how to support ${child.name}'s growth percentiles.`
+      });
+    }
+    chatBox.innerHTML = chatHistory.map(m => `
+      <div class="chat-msg ${m.role}">${escapeHtml(m.text)}</div>
     `).join('');
+    chatBox.scrollTop = chatBox.scrollHeight;
   }
 
   function renderPickyTab(child, nutrition) {
@@ -468,9 +484,9 @@
       if (logSuggestedBtn) {
         const idx = Number(logSuggestedBtn.dataset.logSuggested);
         const child = getActiveChild();
-        const growth = NutritionEngine.analyzeGrowth(child);
-        const nutrition = NutritionEngine.analyzeNutrition(child);
-        const plan = NutritionEngine.buildMealPlan(child, growth, nutrition, mealPlanSeed);
+        const growth = AIEngine.analyzeGrowth(child);
+        const nutrition = AIEngine.analyzeNutrition(child);
+        const plan = AIEngine.buildMealPlan(child, growth, nutrition, mealPlanSeed);
         const slot = plan.slots[idx];
         if (slot) {
           child.meals.push({
@@ -505,6 +521,7 @@
     // Child selector & modal
     document.getElementById('activeChildSelect').addEventListener('change', e => {
       state.activeChildId = e.target.value;
+      chatHistory = [];
       saveState();
       renderAll();
     });
@@ -530,6 +547,7 @@
         const newChild = { id: 'child-' + Date.now(), ...payload, measurements: [], meals: [] };
         state.children.push(newChild);
         state.activeChildId = newChild.id;
+        chatHistory = [];
         toast(`Added ${payload.name}'s profile`);
       }
       saveState();
@@ -542,6 +560,7 @@
       if (state.children.length <= 1) return;
       state.children = state.children.filter(c => c.id !== id);
       state.activeChildId = state.children[0].id;
+      chatHistory = [];
       saveState();
       closeModal('childModal');
       renderAll();
@@ -577,7 +596,7 @@
         document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         currentMetric = btn.dataset.metric;
-        renderGrowthTab(getActiveChild(), NutritionEngine.analyzeGrowth(getActiveChild()));
+        renderGrowthTab(getActiveChild(), AIEngine.analyzeGrowth(getActiveChild()));
       });
     });
 
@@ -608,11 +627,29 @@
       toast('Meal logged & nutrition assessment updated');
     });
 
-    // Meal Plan Regenerate
+    // Meal Plan Regenerate & LLM Ask
     document.getElementById('regeneratePlanBtn').addEventListener('click', () => {
       mealPlanSeed += 1;
       renderAll();
-      toast('Generated fresh meal ideas');
+      toast('Generated fresh meal plan variant');
+    });
+
+    document.getElementById('runLlmPlanBtn').addEventListener('click', () => {
+      sendChatPrompt('Create a 1-day custom meal plan and 2 picky-eating tips tailored to my child’s latest growth percentiles and nutrient gaps.');
+    });
+
+    // AI Chat
+    document.getElementById('aiChatForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('aiChatInput');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      sendChatPrompt(q);
+    });
+
+    document.querySelectorAll('.quick-prompts .chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => sendChatPrompt(btn.dataset.prompt));
     });
 
     // Picky tips filters
@@ -622,16 +659,41 @@
         btn.classList.add('active');
         pickyCategory = btn.dataset.cat;
         const child = getActiveChild();
-        renderPickyTab(child, NutritionEngine.analyzeNutrition(child));
+        renderPickyTab(child, AIEngine.analyzeNutrition(child));
       });
     });
     document.getElementById('pickySearchInput').addEventListener('input', () => {
       const child = getActiveChild();
-      renderPickyTab(child, NutritionEngine.analyzeNutrition(child));
+      renderPickyTab(child, AIEngine.analyzeNutrition(child));
     });
 
     // Print report
     document.getElementById('printReportBtn').addEventListener('click', () => window.print());
+
+    // AI Settings Modal
+    document.getElementById('openAiSettingsBtn').addEventListener('click', () => {
+      const s = state.aiSettings || { mode: 'builtin', apiKey: '', model: 'gemini-2.5-flash' };
+      document.getElementById('aiModeSelect').value = s.mode;
+      document.getElementById('aiApiKey').value = s.apiKey || '';
+      document.getElementById('aiModelName').value = s.model || 'gemini-2.5-flash';
+      document.getElementById('apiKeyFields').classList.toggle('hidden', s.mode === 'builtin');
+      openModal('aiSettingsModal');
+    });
+    document.getElementById('aiModeSelect').addEventListener('change', e => {
+      document.getElementById('apiKeyFields').classList.toggle('hidden', e.target.value === 'builtin');
+    });
+    document.getElementById('aiSettingsForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.aiSettings = {
+        mode: document.getElementById('aiModeSelect').value,
+        apiKey: document.getElementById('aiApiKey').value.trim(),
+        model: document.getElementById('aiModelName').value.trim() || 'gemini-2.5-flash'
+      };
+      saveState();
+      closeModal('aiSettingsModal');
+      renderAll();
+      toast('AI engine settings saved');
+    });
 
     // Export / Import / Reset
     document.getElementById('exportDataBtn').addEventListener('click', () => {
@@ -655,6 +717,7 @@
             throw new Error('Invalid NutriGrow backup file');
           }
           saveState(parsed);
+          chatHistory = [];
           renderAll();
           toast('Imported backup successfully');
         } catch (err) {
@@ -667,9 +730,27 @@
 
     document.getElementById('resetDemoBtn').addEventListener('click', () => {
       saveState(DemoData.createInitialState());
+      chatHistory = [];
       renderAll();
       toast('Reset to sample demo profiles');
     });
+  }
+
+  async function sendChatPrompt(question) {
+    const child = getActiveChild();
+    const growth = AIEngine.analyzeGrowth(child);
+    const nutrition = AIEngine.analyzeNutrition(child);
+
+    chatHistory.push({ role: 'user', text: question });
+    chatHistory.push({ role: 'ai', text: 'Analyzing growth percentiles & nutrition logs...' });
+    renderMealsTab(child, growth, nutrition);
+
+    const reply = await AIEngine.askAiCoach(question, child, growth, nutrition, state.aiSettings);
+    chatHistory[chatHistory.length - 1] = {
+      role: 'ai',
+      text: `[${reply.source}]\n${reply.text}`
+    };
+    renderMealsTab(child, growth, nutrition);
   }
 
   bindEvents();

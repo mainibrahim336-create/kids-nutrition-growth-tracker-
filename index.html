@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NutriGrow Kids — Kids Nutrition &amp; Growth Tracker</title>
-  <meta name="description" content="Kids Nutrition & Growth Tracker featuring WHO growth-chart percentiles, food-group assessment, daily meal suggestions, picky-eating tips, and growth alerts." />
+  <title>NutriGrow Kids — AI Kids Nutrition &amp; Growth Tracker</title>
+  <meta name="description" content="AI-powered Kids Nutrition & Growth Tracker featuring WHO growth-chart percentile analysis, structured diet assessment, personalized meal suggestions, picky-eating tips, and growth alerts." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -31,7 +31,7 @@
           <div class="brand-badge" aria-hidden="true">🌱</div>
           <div>
             <h1 class="brand-title">NutriGrow Kids</h1>
-            <p class="brand-sub">Kids Growth &amp; Nutrition</p>
+            <p class="brand-sub">AI Growth &amp; Nutrition</p>
           </div>
         </div>
         <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close navigation menu">✕</button>
@@ -64,8 +64,8 @@
           <span>Nutrition Assessment</span>
         </button>
         <button class="nav-item" data-tab="meals" role="tab" aria-selected="false">
-          <span class="nav-icon">🍽️</span>
-          <span>Meal Suggestions</span>
+          <span class="nav-icon">🤖</span>
+          <span>AI Meal Suggestions</span>
         </button>
         <button class="nav-item" data-tab="picky" role="tab" aria-selected="false">
           <span class="nav-icon">🥕</span>
@@ -77,12 +77,13 @@
           <span id="navAlertBadge" class="nav-badge hidden">0</span>
         </button>
         <button class="nav-item" data-tab="about" role="tab" aria-selected="false">
-          <span class="nav-icon">📘</span>
-          <span>Parent Guide</span>
+          <span class="nav-icon">🧠</span>
+          <span>AI &amp; Project Guide</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
+        <button id="openAiSettingsBtn" class="btn btn-ghost btn-full btn-sm" type="button">⚙️ AI Engine Settings</button>
         <div class="data-actions">
           <button id="exportDataBtn" class="btn btn-ghost btn-xs" type="button">Export JSON</button>
           <label class="btn btn-ghost btn-xs file-label">
@@ -100,7 +101,7 @@
       <div class="context-bar no-print">
         <div>
           <h2 id="pageTitle" class="page-title">Overview Dashboard</h2>
-          <p id="pageSubtitle" class="page-subtitle">Growth percentiles, nutrition balance, and daily meal ideas</p>
+          <p id="pageSubtitle" class="page-subtitle">Real-time growth percentiles, nutrition score, and AI insights</p>
         </div>
         <div class="context-actions">
           <button id="quickLogMeasureBtn" class="btn btn-secondary btn-sm" type="button">+ Log Height / Weight</button>
@@ -143,16 +144,16 @@
         </div>
 
         <div class="grid-two-col">
-          <!-- Daily Meal Snapshot -->
+          <!-- AI Quick Recommendation -->
           <article class="card">
             <div class="card-header">
               <div>
-                <h3>Today's Meal Suggestions</h3>
-                <p class="muted">Tailored to your child's age &amp; nutrition targets</p>
+                <h3>AI Nutritionist Snapshot</h3>
+                <p class="muted" id="aiEngineModeLabel">Structured AI + LLM Recommendation Engine</p>
               </div>
               <button class="link-btn" data-goto="meals" type="button">Full Meal Plan →</button>
             </div>
-            <div id="overviewMealSummary" class="ai-summary-box"></div>
+            <div id="overviewAiSummary" class="ai-summary-box"></div>
           </article>
 
           <!-- Recent Activity & Eating Habits -->
@@ -360,32 +361,43 @@
         </article>
       </section>
 
-      <!-- TAB 4: MEAL SUGGESTIONS & HEALTHY SWAPS -->
+      <!-- TAB 4: AI MEAL SUGGESTIONS & LLM COACH -->
       <section id="tab-meals" class="tab-panel" role="tabpanel">
         <div class="grid-two-col">
           <!-- Personalized Daily Meal Plan -->
           <article class="card">
             <div class="card-header wrap-header">
               <div>
-                <h3>Personalized Daily Meal Plan</h3>
+                <h3>AI Personalized Daily Meal Plan</h3>
                 <p class="muted" id="mealPlanSubtitle">Tailored to nutrient gaps, age &amp; preferences</p>
               </div>
               <div class="btn-group">
-                <button id="regeneratePlanBtn" class="btn btn-primary btn-sm" type="button">↻ New Meal Ideas</button>
+                <button id="regeneratePlanBtn" class="btn btn-secondary btn-sm" type="button">↻ Regenerate Plan</button>
+                <button id="runLlmPlanBtn" class="btn btn-primary btn-sm" type="button">✨ Ask LLM Coach</button>
               </div>
             </div>
             <div id="mealPlanCards" class="meal-plan-list"></div>
           </article>
 
-          <!-- Healthy Kid-Friendly Swaps -->
-          <article class="card">
+          <!-- Interactive LLM Nutritionist Chat -->
+          <article class="card chat-card">
             <div class="card-header">
               <div>
-                <h3>Kid-Friendly Healthy Swaps</h3>
-                <p class="muted">Simple everyday upgrades for balanced energy &amp; steady growth</p>
+                <h3>AI Pediatric Nutritionist Assistant</h3>
+                <p class="muted">Context-aware advice using growth percentiles &amp; food logs</p>
               </div>
+              <span id="llmStatusPill" class="pill pill-green">Built-in AI Ready</span>
             </div>
-            <div id="healthySwapsList" class="meal-plan-list"></div>
+            <div id="aiChatMessages" class="chat-messages"></div>
+            <div class="quick-prompts">
+              <button type="button" class="chip-btn" data-prompt="Build a high-iron lunchbox for a picky eater">Iron-rich lunchbox</button>
+              <button type="button" class="chip-btn" data-prompt="Why is my child's weight percentile dropping and what foods help?">Weight gain foods</button>
+              <button type="button" class="chip-btn" data-prompt="Healthy snack swaps to reduce added sugar">Low-sugar snacks</button>
+            </div>
+            <form id="aiChatForm" class="chat-input-row">
+              <input id="aiChatInput" type="text" placeholder="Ask about meals, portions, picky eating, or growth..." required />
+              <button class="btn btn-primary" type="submit">Send</button>
+            </form>
           </article>
         </div>
       </section>
@@ -436,31 +448,31 @@
         </article>
       </section>
 
-      <!-- TAB 7: PARENT GUIDE -->
+      <!-- TAB 7: AI & PROJECT GUIDE -->
       <section id="tab-about" class="tab-panel" role="tabpanel">
         <article class="card">
           <div class="card-header">
             <div>
-              <h3>Parent Guide &amp; Pediatric Growth Standards</h3>
-              <p class="muted">How NutriGrow Kids helps parents monitor growth and build balanced eating habits</p>
+              <h3>Project Description &amp; AI Architecture</h3>
+              <p class="muted">Built to fulfill the Semester Guide specification for Kids Nutrition &amp; Growth Tracker</p>
             </div>
           </div>
           <div class="about-grid">
             <div class="about-block">
-              <h4>1. Why Track Growth &amp; Nutrition?</h4>
-              <p><strong>NutriGrow Kids</strong> makes it easy for parents to record height and weight over time, spot picky-eating patterns early, and keep daily meals colorful and balanced.</p>
+              <h4>1. Project Idea &amp; Problem Solved</h4>
+              <p><strong>Kids Nutrition &amp; Growth Tracker (NutriGrow Kids)</strong> helps parents monitor children's physical growth, detect unhealthy or picky eating patterns early, and maintain balanced daily nutrition without guesswork.</p>
             </div>
             <div class="about-block">
-              <h4>2. WHO Growth Chart Percentiles</h4>
-              <p>Uses <strong>WHO Child Growth Standards</strong> (<em>L, M, S</em> reference curves for ages 0–12 years) to calculate Height-for-Age, Weight-for-Age, and BMI-for-Age percentiles along with steady growth velocity checks.</p>
+              <h4>2. AI Technique: Growth-Chart Analysis</h4>
+              <p>Uses <strong>WHO Child Growth Standards LMS Box-Cox modeling</strong> (<em>L, M, S</em> parameters for ages 0–12 years) to compute exact Z-scores and percentiles for Height-for-Age, Weight-for-Age, and BMI-for-Age, plus multi-point growth velocity and percentile-crossing alert detection.</p>
             </div>
             <div class="about-block">
-              <h4>3. Balanced Daily Food Groups</h4>
-              <p>Compares logged meals across 6 core food groups (Protein, Vegetables, Fruits, Whole Grains, Dairy/Calcium, Added Sugar) plus water intake against age-adjusted pediatric targets to calculate a <strong>0–100 Balance Score</strong>.</p>
+              <h4>3. AI Technique: Structured Data Analysis</h4>
+              <p>Aggregates 7-day structured meal logs across 6 food groups (Protein, Vegetables, Fruits, Whole Grains, Dairy/Calcium, Added Sugar), water intake, and mealtime behavior tags to compute a weighted <strong>Nutrition Balance Score (0–100)</strong> and identify specific nutrient deficits.</p>
             </div>
             <div class="about-block">
-              <h4>4. Picky-Eating &amp; Pediatric Reports</h4>
-              <p>Highlights gentle, pressure-free feeding strategies matched to your child's logged meal behaviors and generates a printable summary you can bring to your pediatrician.</p>
+              <h4>4. AI Technique: LLM-Based Recommendations</h4>
+              <p>Combines a context-aware structured reasoning engine (working offline with zero setup) with an optional live <strong>Google Gemini / OpenAI-compatible LLM integration</strong> that turns the child's growth metrics, allergies, and nutrient gaps into tailored meal plans and picky-eating coaching.</p>
             </div>
           </div>
           <div class="disclaimer-box">
@@ -524,12 +536,54 @@
     </div>
   </div>
 
+  <!-- MODAL: AI Engine Settings -->
+  <div id="aiSettingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="aiSettingsTitle">
+    <div class="modal-backdrop" data-close-modal="aiSettingsModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="aiSettingsTitle">AI &amp; LLM Engine Settings</h3>
+        <button class="icon-btn" data-close-modal="aiSettingsModal" aria-label="Close modal">✕</button>
+      </div>
+      <form id="aiSettingsForm" class="stack-form">
+        <p class="muted">By default, NutriGrow uses its built-in <strong>Structured Pediatric AI Engine</strong> (100% offline, instant). Optionally connect a live LLM API key (stored only in your browser's localStorage) for generative Gemini/OpenAI meal &amp; coaching responses.</p>
+        <div class="form-row">
+          <label>
+            <span>AI Mode</span>
+            <select id="aiModeSelect">
+              <option value="builtin">Built-in Structured AI Engine (No API key needed)</option>
+              <option value="gemini">Google Gemini API (Live LLM)</option>
+              <option value="openai">OpenAI-Compatible API (Live LLM)</option>
+            </select>
+          </label>
+        </div>
+        <div id="apiKeyFields" class="stack-form hidden">
+          <div class="form-row">
+            <label>
+              <span>API Key (saved locally in browser)</span>
+              <input type="password" id="aiApiKey" placeholder="Paste API key..." autocomplete="off" />
+            </label>
+          </div>
+          <div class="form-row">
+            <label>
+              <span>Model Name</span>
+              <input type="text" id="aiModelName" placeholder="gemini-2.5-flash or gpt-4o-mini" />
+            </label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="aiSettingsModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
   <script src="./js/who-standards.js"></script>
   <script src="./js/demo-data.js"></script>
-  <script src="./js/nutrition-engine.js"></script>
+  <script src="./js/ai-engine.js"></script>
   <script src="./js/charts.js"></script>
   <script src="./js/app.js"></script>
 </body>

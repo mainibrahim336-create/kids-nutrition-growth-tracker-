@@ -1,10 +1,10 @@
 /**
- * NutriGrow Growth & Nutrition Engine
+ * NutriGrow AI Engine
  * 1) Growth-Chart Analysis (WHO LMS Z-scores, velocity, percentile crossing alerts)
- * 2) Structured Nutrition Assessment (7-day food group balance, hydration, habit patterns)
- * 3) Personalized Meal Suggestions & Healthy Swaps
+ * 2) Structured Data Analysis (7-day food group balance, hydration, habit patterns)
+ * 3) LLM-Based Nutrition Recommendations (Built-in structured AI + optional Gemini/OpenAI API)
  */
-window.NutritionEngine = (function () {
+window.AIEngine = (function () {
   function analyzeGrowth(child) {
     const sorted = [...(child.measurements || [])]
       .sort((a, b) => a.date.localeCompare(b.date))
@@ -55,6 +55,7 @@ window.NutritionEngine = (function () {
 
     const alerts = [];
 
+    // 1. Weight or BMI percentile drop
     if (velocity && (velocity.weightPctShift <= -12 || latest.weightZ - previous.weightZ <= -0.55)) {
       alerts.push({
         id: 'weight-dip',
@@ -65,6 +66,7 @@ window.NutritionEngine = (function () {
       });
     }
 
+    // 2. Underweight / low BMI flag
     if (latest.bmiPct < 5 || latest.weightPct < 5) {
       alerts.push({
         id: 'underweight-risk',
@@ -75,6 +77,7 @@ window.NutritionEngine = (function () {
       });
     }
 
+    // 3. Overweight / elevated BMI flag
     if (latest.bmiPct >= 95) {
       alerts.push({
         id: 'bmi-high',
@@ -93,6 +96,7 @@ window.NutritionEngine = (function () {
       });
     }
 
+    // 4. Height percentile or slow linear velocity
     if (latest.heightPct < 3) {
       alerts.push({
         id: 'height-low',
@@ -111,6 +115,7 @@ window.NutritionEngine = (function () {
       });
     }
 
+    // 5. Positive steady growth if no growth flags
     if (alerts.length === 0) {
       const spanMonths = Math.round((latest.ageMonths - earliest.ageMonths) * 10) / 10;
       alerts.push({
@@ -137,6 +142,7 @@ window.NutritionEngine = (function () {
     const targets = WHOStandards.getDailyTargets(ageMonths);
     const meals = child.meals || [];
 
+    // Filter last 7 days
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 6);
     const cutoffIso = cutoff.toISOString().slice(0, 10);
@@ -158,7 +164,7 @@ window.NutritionEngine = (function () {
           id: 'no-meals',
           severity: 'watch',
           title: 'No recent meals logged',
-          detail: 'Log meals for 2–3 days to see nutrient gaps and eating patterns.',
+          detail: 'Log meals for 2–3 days so structured data analysis can identify nutrient gaps and eating patterns.',
           action: 'Use "+ Log Meal" to record breakfast, lunch, dinner, or snacks.'
         }]
       };
@@ -203,6 +209,7 @@ window.NutritionEngine = (function () {
       water: Math.min(120, Math.round((averages.water / targets.water) * 100))
     };
 
+    // Weighted Nutrition Score (0 - 100)
     const positiveScore =
       (Math.min(100, adequacy.protein) * 0.24) +
       (Math.min(100, adequacy.veggies) * 0.24) +
@@ -365,37 +372,108 @@ window.NutritionEngine = (function () {
       { slot: 'Dinner', ...pick(dinners, 1) }
     ];
 
-    const swaps = [
-      {
-        from: 'Juice box or sweet soda',
-        to: 'Water infused with orange slices or frozen berries',
-        benefit: 'Cuts added sugar and boosts hydration without dulling meal appetite'
-      },
-      {
-        from: 'Plain white crackers or sweet biscuits',
-        to: 'Whole-grain oat crackers with cheese cubes or hummus',
-        benefit: 'Adds steady protein, calcium, and fiber for longer energy'
-      },
-      {
-        from: 'Refused steamed green veggies',
-        to: 'Crispy roasted carrot fries or spinach-blended pasta sauce',
-        benefit: 'Matches kid-friendly textures while building micronutrient intake'
-      },
-      {
-        from: 'Flavored sugary yogurt cup',
-        to: 'Plain Greek yogurt topped with mashed berries & cinnamon',
-        benefit: 'Higher protein and zero added syrup'
-      }
-    ];
-
     return {
       focusSummary: [
         lowWeight ? 'Calorie & protein enrichment for weight recovery' : (highBmi ? 'High-fiber, low-added-sugar satiety' : 'Balanced maintenance nutrition'),
         needsVeggies ? 'Gentle veggie integration' : 'Diverse food-group variety',
         child.diet ? `Respects: ${child.diet}` : 'Standard pediatric guidelines'
       ].join(' • '),
-      slots,
-      swaps
+      slots
+    };
+  }
+
+  function buildBuiltinCoachReply(question, child, growth, nutrition) {
+    const q = question.toLowerCase();
+    const ageStr = WHOStandards.formatAge(growth.todayAgeMonths);
+    const latest = growth.latest;
+    const growthLine = latest
+      ? `${child.name} (${ageStr}) is currently at the ${WHOStandards.formatPercentile(latest.heightPct)} percentile for height and ${WHOStandards.formatPercentile(latest.weightPct)} for weight (BMI ${latest.bmi}).`
+      : `${child.name} (${ageStr}) does not have height/weight measurements yet.`;
+
+    if (q.includes('weight') || q.includes('gain') || q.includes('dropping') || q.includes('underweight')) {
+      return `${growthLine}\n\nTo support healthy weight gain without relying on sugary junk food:\n1. Add healthy calorie boosters to existing favorites (olive oil or butter on rice/pasta, avocado, full-fat yogurt, ${child.diet && child.diet.toLowerCase().includes('nut') ? 'sunflower seed butter' : 'nut butter'} on toast).\n2. Serve 3 meals + 2 structured snacks every 2.5–3 hours, keeping water between meals so appetite stays strong.\n3. Pair iron-rich proteins (eggs, lentils, chicken) with Vitamin C (orange, berries, bell pepper) for better absorption.\n\nIf the downward weight trend persists over 4–6 weeks, share the Growth Alerts summary with your pediatrician.`;
+    }
+
+    if (q.includes('iron') || q.includes('lunch') || q.includes('protein')) {
+      return `Iron-Rich Picky-Eater Lunchbox Ideas for ${child.name} (${ageStr}):\n• Main: Mini chicken/lentil meatballs or scrambled egg muffin cups.\n• Carb: Whole-wheat pita triangles or fortified oat crackers.\n• Vitamin C Booster (doubles iron absorption!): Orange segments, strawberries, or cherry tomatoes.\n• Crunch/Dip: Cucumber coins with hummus.\n\nTip: Avoid serving large glasses of cow's milk right at the same meal as iron-rich foods, since excess calcium can slightly reduce iron uptake.`;
+    }
+
+    if (q.includes('sugar') || q.includes('snack') || q.includes('sweet')) {
+      return `Your 7-day average added sugar is ${nutrition.averages.sugar} serving(s)/day (recommended max: ${nutrition.targets.sugarMax}).\n\nEasy Sweet-Snack Swaps:\n1. Juice box → Water + sliced strawberries or orange wedges.\n2. Sweet biscuits → Banana-oat cookies or whole-grain crackers with cream cheese.\n3. Flavored yogurt → Plain Greek yogurt drizzled with 1 tsp mashed berries.\n\nKeep sweets out of sight on weekdays and pair any treat with protein/fiber to prevent blood-sugar spikes.`;
+    }
+
+    const topDeficit = nutrition.deficits[0] || 'balanced variety';
+    return `${growthLine}\n\nNutrition Score: ${nutrition.score}/100 (based on ${nutrition.daysTracked} tracked day(s)).\nPriority focus: ${topDeficit}.\n\nPractical next steps for ${child.name}:\n• Use the "Dip & Dunk" method for vegetables (yogurt ranch or hummus).\n• Keep portions small and approachable on a divided plate.\n• Try the Meal Plan on the left — you can click "Ask LLM Coach" anytime or configure a live Gemini/OpenAI key in ⚙️ AI Engine Settings for custom recipes.`;
+  }
+
+  async function askAiCoach(question, child, growth, nutrition, aiSettings) {
+    if (!aiSettings || aiSettings.mode === 'builtin' || !aiSettings.apiKey) {
+      return {
+        source: 'Built-in Structured AI',
+        text: buildBuiltinCoachReply(question, child, growth, nutrition)
+      };
+    }
+
+    const contextPrompt = [
+      `You are a supportive, evidence-based pediatric nutritionist assistant.`,
+      `Child: ${child.name}, sex: ${child.sex}, age: ${WHOStandards.formatAge(growth.todayAgeMonths)}, picky-eating level: ${child.pickyLevel}, dietary restrictions: ${child.diet || 'none'}.`,
+      growth.latest
+        ? `Latest WHO percentiles: Height ${growth.latest.height} cm (${growth.latest.heightPct}%ile), Weight ${growth.latest.weight} kg (${growth.latest.weightPct}%ile), BMI ${growth.latest.bmi} (${growth.latest.bmiPct}%ile).`
+        : `No measurements logged yet.`,
+      `Active alerts: ${growth.alerts.concat(nutrition.alerts).map(a => a.title).join('; ') || 'None'}.`,
+      `7-day Nutrition Score: ${nutrition.score}/100. Daily averages: Protein ${nutrition.averages.protein}/${nutrition.targets.protein}, Veggies ${nutrition.averages.veggies}/${nutrition.targets.veggies}, Fruits ${nutrition.averages.fruits}/${nutrition.targets.fruits}, Grains ${nutrition.averages.grains}/${nutrition.targets.grains}, Dairy ${nutrition.averages.dairy}/${nutrition.targets.dairy}, Added Sugar ${nutrition.averages.sugar}/${nutrition.targets.sugarMax}, Water ${nutrition.averages.water}/${nutrition.targets.water} cups.`,
+      `Deficits: ${nutrition.deficits.join(', ') || 'None'}.`,
+      `Parent question: ${question}`,
+      `Give practical, concise, safe pediatric guidance (under 220 words) with bullet points. Remind them to consult a pediatrician for medical concerns.`
+    ].join('\n');
+
+    try {
+      if (aiSettings.mode === 'gemini') {
+        const model = encodeURIComponent(aiSettings.model || 'gemini-2.5-flash');
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(aiSettings.apiKey.trim())}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: contextPrompt }] }]
+          })
+        });
+        if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Empty Gemini response');
+        return { source: `Gemini (${aiSettings.model || 'gemini-2.5-flash'})`, text };
+      }
+
+      if (aiSettings.mode === 'openai') {
+        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${aiSettings.apiKey.trim()}`
+          },
+          body: JSON.stringify({
+            model: aiSettings.model || 'gpt-4o-mini',
+            messages: [{ role: 'user', content: contextPrompt }],
+            temperature: 0.6
+          })
+        });
+        if (!res.ok) throw new Error(`OpenAI HTTP ${res.status}`);
+        const data = await res.json();
+        const text = data?.choices?.[0]?.message?.content;
+        if (!text) throw new Error('Empty OpenAI response');
+        return { source: `OpenAI (${aiSettings.model || 'gpt-4o-mini'})`, text };
+      }
+    } catch (err) {
+      return {
+        source: 'Built-in AI Fallback',
+        text: `(Live LLM unavailable: ${err.message} — using Built-in Structured AI)\n\n` + buildBuiltinCoachReply(question, child, growth, nutrition)
+      };
+    }
+
+    return {
+      source: 'Built-in Structured AI',
+      text: buildBuiltinCoachReply(question, child, growth, nutrition)
     };
   }
 
@@ -406,6 +484,7 @@ window.NutritionEngine = (function () {
   return {
     analyzeGrowth,
     analyzeNutrition,
-    buildMealPlan
+    buildMealPlan,
+    askAiCoach
   };
 })();
