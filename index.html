@@ -145,13 +145,16 @@
 
         <div class="grid-two-col">
           <!-- AI Quick Recommendation -->
-          <article class="card">
+          <article class="card ai-surface-card" id="overviewAiCard">
             <div class="card-header">
               <div>
-                <h3>AI Nutritionist Snapshot</h3>
+                <div class="ai-title-row">
+                  <h3>AI Nutritionist Snapshot</h3>
+                  <span id="overviewAiModeBadge" class="ai-badge-pill">✨ Built-in AI</span>
+                </div>
                 <p class="muted" id="aiEngineModeLabel">Structured AI + LLM Recommendation Engine</p>
               </div>
-              <button class="link-btn" data-goto="meals" type="button">Full Meal Plan →</button>
+              <button class="link-btn" data-goto="meals" type="button">Open AI Studio →</button>
             </div>
             <div id="overviewAiSummary" class="ai-summary-box"></div>
           </article>
@@ -363,40 +366,64 @@
 
       <!-- TAB 4: AI MEAL SUGGESTIONS & LLM COACH -->
       <section id="tab-meals" class="tab-panel" role="tabpanel">
+        <!-- Live AI Reasoning Context Ribbon -->
+        <article class="ai-context-ribbon">
+          <div class="ai-context-head">
+            <div class="ai-title-row">
+              <span class="ai-spark-icon" aria-hidden="true">✨</span>
+              <div>
+                <h3 style="font-size:0.98rem;">AI Context Signals</h3>
+                <p class="muted" style="font-size:0.78rem;">Live child profile, WHO percentiles &amp; 7-day food logs powering recommendations</p>
+              </div>
+            </div>
+            <button id="openAiSettingsInlineBtn" class="btn btn-secondary btn-xs" type="button">⚙️ Configure LLM</button>
+          </div>
+          <div id="aiContextChips" class="ai-context-chips"></div>
+        </article>
+
         <div class="grid-two-col">
           <!-- Personalized Daily Meal Plan -->
-          <article class="card">
+          <article class="card ai-surface-card">
             <div class="card-header wrap-header">
               <div>
-                <h3>AI Personalized Daily Meal Plan</h3>
+                <div class="ai-title-row">
+                  <h3>AI Personalized Daily Meal Plan</h3>
+                  <span class="ai-badge-pill">Adaptive</span>
+                </div>
                 <p class="muted" id="mealPlanSubtitle">Tailored to nutrient gaps, age &amp; preferences</p>
               </div>
               <div class="btn-group">
-                <button id="regeneratePlanBtn" class="btn btn-secondary btn-sm" type="button">↻ Regenerate Plan</button>
-                <button id="runLlmPlanBtn" class="btn btn-primary btn-sm" type="button">✨ Ask LLM Coach</button>
+                <button id="regeneratePlanBtn" class="btn btn-secondary btn-sm" type="button">↻ Regenerate</button>
+                <button id="runLlmPlanBtn" class="btn btn-ai btn-sm" type="button">✨ Ask LLM Coach</button>
               </div>
             </div>
             <div id="mealPlanCards" class="meal-plan-list"></div>
           </article>
 
           <!-- Interactive LLM Nutritionist Chat -->
-          <article class="card chat-card">
-            <div class="card-header">
+          <article class="card chat-card ai-chat-card">
+            <div class="card-header wrap-header">
               <div>
-                <h3>AI Pediatric Nutritionist Assistant</h3>
+                <div class="ai-title-row">
+                  <h3>AI Pediatric Nutritionist Assistant</h3>
+                </div>
                 <p class="muted">Context-aware advice using growth percentiles &amp; food logs</p>
               </div>
-              <span id="llmStatusPill" class="pill pill-green">Built-in AI Ready</span>
+              <div class="btn-group" style="align-items:center;">
+                <span id="llmStatusPill" class="pill pill-green">Built-in AI Ready</span>
+                <button id="clearChatBtn" class="btn btn-ghost btn-xs" type="button">Clear</button>
+              </div>
             </div>
-            <div id="aiChatMessages" class="chat-messages"></div>
+            <div id="aiChatMessages" class="chat-messages ai-chat-messages"></div>
             <div class="quick-prompts">
               <button type="button" class="chip-btn" data-prompt="Build a high-iron lunchbox for a picky eater">Iron-rich lunchbox</button>
               <button type="button" class="chip-btn" data-prompt="Why is my child's weight percentile dropping and what foods help?">Weight gain foods</button>
               <button type="button" class="chip-btn" data-prompt="Healthy snack swaps to reduce added sugar">Low-sugar snacks</button>
+              <button type="button" class="chip-btn" data-prompt="Give me 3 calm dinner tips for vegetable refusal">Veggie refusal tips</button>
             </div>
             <form id="aiChatForm" class="chat-input-row">
-              <input id="aiChatInput" type="text" placeholder="Ask about meals, portions, picky eating, or growth..." required />
-              <button class="btn btn-primary" type="submit">Send</button>
+              <input id="aiChatInput" type="text" placeholder="Ask the AI Nutritionist about meals, portions, picky eating, or growth..." required />
+              <button class="btn btn-ai" type="submit">Ask AI</button>
             </form>
           </article>
         </div>
@@ -450,11 +477,33 @@
 
       <!-- TAB 7: AI & PROJECT GUIDE -->
       <section id="tab-about" class="tab-panel" role="tabpanel">
-        <article class="card">
+        <article class="card ai-surface-card">
           <div class="card-header">
             <div>
-              <h3>Project Description &amp; AI Architecture</h3>
-              <p class="muted">Built to fulfill the Semester Guide specification for Kids Nutrition &amp; Growth Tracker</p>
+              <div class="ai-title-row">
+                <h3>Project Description &amp; AI Architecture</h3>
+                <span class="ai-badge-pill">Semester Guide</span>
+              </div>
+              <p class="muted">3-stage pediatric AI pipeline built for the Kids Nutrition &amp; Growth Tracker specification</p>
+            </div>
+          </div>
+          <div class="ai-pipeline" aria-label="AI Architecture Pipeline">
+            <div class="ai-pipeline-step">
+              <span class="ai-step-num">Stage 1</span>
+              <strong>WHO LMS Growth Analysis</strong>
+              <span class="muted">Z-scores, percentiles &amp; velocity alerts</span>
+            </div>
+            <div class="ai-pipeline-arrow" aria-hidden="true">→</div>
+            <div class="ai-pipeline-step">
+              <span class="ai-step-num">Stage 2</span>
+              <strong>Structured Diet Scoring</strong>
+              <span class="muted">6 food groups, water &amp; picky tags</span>
+            </div>
+            <div class="ai-pipeline-arrow" aria-hidden="true">→</div>
+            <div class="ai-pipeline-step">
+              <span class="ai-step-num">Stage 3</span>
+              <strong>LLM &amp; Rules Coaching</strong>
+              <span class="muted">Adaptive meal plans &amp; Q&amp;A</span>
             </div>
           </div>
           <div class="about-grid">

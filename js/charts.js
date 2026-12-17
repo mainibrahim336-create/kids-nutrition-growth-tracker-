@@ -6,7 +6,7 @@ window.GrowthCharts = (function () {
   const Z_BANDS = [
     { key: 'p3', label: '3rd', z: -1.8808, color: '#cbd5e1', dash: '4 4', width: 1.3 },
     { key: 'p15', label: '15th', z: -1.0364, color: '#94a3b8', dash: '5 3', width: 1.4 },
-    { key: 'p50', label: '50th (Median)', z: 0, color: '#0284c7', dash: '', width: 2.3 },
+    { key: 'p50', label: '50th (Median)', z: 0, color: '#0f766e', dash: '', width: 2.2 },
     { key: 'p85', label: '85th', z: 1.0364, color: '#94a3b8', dash: '5 3', width: 1.4 },
     { key: 'p97', label: '97th', z: 1.8808, color: '#cbd5e1', dash: '4 4', width: 1.3 }
   ];
@@ -93,7 +93,7 @@ window.GrowthCharts = (function () {
     }
 
     // Curves SVG
-    let curvesSvg = `<polygon points="${bandPolygon}" fill="rgba(14, 165, 233, 0.11)" />`;
+    let curvesSvg = `<polygon points="${bandPolygon}" fill="rgba(15, 118, 110, 0.08)" />`;
     Z_BANDS.forEach(b => {
       const d = curveValues[b.key]
         .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${xScale(pt.age).toFixed(1)} ${yScale(pt.val).toFixed(1)}`)
@@ -112,7 +112,7 @@ window.GrowthCharts = (function () {
           return `${idx === 0 ? 'M' : 'L'} ${xScale(p.ageMonths).toFixed(1)} ${yScale(val).toFixed(1)}`;
         })
         .join(' ');
-      childSvg += `<path d="${childPath}" fill="none" stroke="#f43f5e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />`;
+      childSvg += `<path d="${childPath}" fill="none" stroke="#e11d48" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />`;
 
       points.forEach((p, idx) => {
         const val = metric === 'height' ? p.height : (metric === 'weight' ? p.weight : p.bmi);
@@ -121,7 +121,7 @@ window.GrowthCharts = (function () {
         const cx = xScale(p.ageMonths);
         const cy = yScale(val);
         childSvg += `
-          <circle class="chart-point" cx="${cx}" cy="${cy}" r="5.5" fill="#f43f5e" stroke="#ffffff" stroke-width="2"
+          <circle class="chart-point" cx="${cx}" cy="${cy}" r="5.5" fill="#e11d48" stroke="#ffffff" stroke-width="2"
             data-date="${p.date}"
             data-age="${WHOStandards.formatAge(p.ageMonths)}"
             data-val="${val} ${unit}"
@@ -137,12 +137,12 @@ window.GrowthCharts = (function () {
         ${gridSvg}
         ${curvesSvg}
         ${childSvg}
-        <text x="${pad.left}" y="12" font-size="11" font-weight="700" fill="#0284c7">${metricTitle} • ${sex === 'boy' ? 'Boys' : 'Girls'} WHO Reference</text>
+        <text x="${pad.left}" y="12" font-size="11" font-weight="700" fill="#0f766e">${metricTitle} • ${sex === 'boy' ? 'Boys' : 'Girls'} WHO Reference</text>
       </svg>
       <div class="chart-legend">
-        <span class="legend-item"><span class="legend-dot" style="background:#f43f5e;"></span> Child's Measurements</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#0284c7;"></span> WHO 50th Percentile (Median)</span>
-        <span class="legend-item"><span class="legend-dot" style="background:rgba(14,165,233,0.25);"></span> Healthy 15th–85th Band</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#e11d48;"></span> Child's Measurements</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#0f766e;"></span> WHO 50th Percentile (Median)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:rgba(15,118,110,0.22);"></span> Healthy 15th–85th Band</span>
         <span class="legend-item"><span class="legend-dot" style="background:#cbd5e1;"></span> 3rd / 97th Bounds</span>
       </div>
       <div class="chart-tooltip hidden"></div>

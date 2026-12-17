@@ -120,14 +120,17 @@
     // Update AI status pill
     const pill = document.getElementById('llmStatusPill');
     const modeLabel = document.getElementById('aiEngineModeLabel');
+    const overviewBadge = document.getElementById('overviewAiModeBadge');
     if (state.aiSettings?.mode !== 'builtin' && state.aiSettings?.apiKey) {
       pill.textContent = `Live LLM (${state.aiSettings.mode.toUpperCase()})`;
       pill.className = 'pill pill-blue';
       modeLabel.textContent = `Live ${state.aiSettings.mode.toUpperCase()} + Structured Data Analysis`;
+      if (overviewBadge) overviewBadge.textContent = `✨ Live ${state.aiSettings.mode.toUpperCase()}`;
     } else {
       pill.textContent = 'Built-in AI Ready';
       pill.className = 'pill pill-green';
       modeLabel.textContent = 'Structured AI + Pediatric Rules Engine';
+      if (overviewBadge) overviewBadge.textContent = '✨ Built-in AI';
     }
 
     renderOverview(child, growth, nutrition, attentionAlerts);
@@ -192,8 +195,12 @@
     GrowthCharts.renderNutritionBars(document.getElementById('overviewNutritionBars'), nutrition);
 
     const plan = AIEngine.buildMealPlan(child, growth, nutrition, mealPlanSeed);
+    const topGap = nutrition.deficits[0] || 'Balanced daily variety';
     document.getElementById('overviewAiSummary').innerHTML = `
-      <p class="muted" style="margin-bottom:10px;"><strong>Focus:</strong> ${escapeHtml(plan.focusSummary)}</p>
+      <div class="ai-priority-banner">
+        <div><strong>✨ AI Priority Strategy:</strong> ${escapeHtml(plan.focusSummary)}</div>
+        <div class="muted">Top focus area: <strong>${escapeHtml(topGap)}</strong> • Nutrition Score: <strong>${nutrition.score}/100</strong></div>
+      </div>
       <div class="meal-plan-list">
         ${plan.slots.slice(0, 2).map(s => `
           <div class="meal-slot-card">
@@ -302,6 +309,18 @@
   }
 
   function renderMealsTab(child, growth, nutrition) {
+    const contextChips = document.getElementById('aiContextChips');
+    if (contextChips) {
+      const latest = growth.latest;
+      contextChips.innerHTML = `
+        <span class="ai-context-chip">🧒 <strong>${escapeHtml(child.name)}</strong> (${WHOStandards.formatAge(growth.todayAgeMonths)})</span>
+        <span class="ai-context-chip">📏 ${latest ? `H: ${WHOStandards.formatPercentile(latest.heightPct)} • W: ${WHOStandards.formatPercentile(latest.weightPct)}` : 'No measurements'}</span>
+        <span class="ai-context-chip">🥗 Score: <strong>${nutrition.score}/100</strong></span>
+        <span class="ai-context-chip">🎯 Focus: <strong>${escapeHtml(nutrition.deficits[0] || 'Balanced')}</strong></span>
+        <span class="ai-context-chip">🏷️ ${escapeHtml(child.diet || 'Standard diet')}</span>
+      `;
+    }
+
     const plan = AIEngine.buildMealPlan(child, growth, nutrition, mealPlanSeed);
     document.getElementById('mealPlanSubtitle').textContent = plan.focusSummary;
 
@@ -327,12 +346,21 @@
     if (chatHistory.length === 0) {
       chatHistory.push({
         role: 'ai',
+        source: 'Built-in Structured AI',
         text: `Hi! I'm your NutriGrow AI Pediatric Nutritionist. Ask me for meal swaps, picky-eating hacks, or how to support ${child.name}'s growth percentiles.`
       });
     }
-    chatBox.innerHTML = chatHistory.map(m => `
-      <div class="chat-msg ${m.role}">${escapeHtml(m.text)}</div>
-    `).join('');
+    chatBox.innerHTML = chatHistory.map(m => {
+      const sourceTag = m.role === 'ai' && m.source
+        ? `<div class="ai-source-tag">${escapeHtml(m.source)}</div>`
+        : '';
+      return `
+        <div class="ai-msg-row ${m.role}">
+          <div class="ai-avatar ${m.role}" aria-hidden="true">${m.role === 'ai' ? '✨' : '👤'}</div>
+          <div class="chat-msg ${m.role}">${sourceTag}<div>${escapeHtml(m.text)}</div></div>
+        </div>
+      `;
+    }).join('');
     chatBox.scrollTop = chatBox.scrollHeight;
   }
 
@@ -670,15 +698,26 @@
     // Print report
     document.getElementById('printReportBtn').addEventListener('click', () => window.print());
 
-    // AI Settings Modal
-    document.getElementById('openAiSettingsBtn').addEventListener('click', () => {
+    // AI Settings Modal (sidebar + inline button)
+    const openAiSettingsModal = () => {
       const s = state.aiSettings || { mode: 'builtin', apiKey: '', model: 'gemini-2.5-flash' };
       document.getElementById('aiModeSelect').value = s.mode;
       document.getElementById('aiApiKey').value = s.apiKey || '';
       document.getElementById('aiModelName').value = s.model || 'gemini-2.5-flash';
       document.getElementById('apiKeyFields').classList.toggle('hidden', s.mode === 'builtin');
       openModal('aiSettingsModal');
-    });
+    };
+    document.getElementById('openAiSettingsBtn').addEventListener('click', openAiSettingsModal);
+    const inlineAiBtn = document.getElementById('openAiSettingsInlineBtn');
+    if (inlineAiBtn) inlineAiBtn.addEventListener('click', openAiSettingsModal);
+
+    const clearChatBtn = document.getElementById('clearChatBtn');
+    if (clearChatBtn) {
+      clearChatBtn.addEventListener('click', () => {
+        chatHistory = [];
+        renderAll();
+      });
+    }
     document.getElementById('aiModeSelect').addEventListener('change', e => {
       document.getElementById('apiKeyFields').classList.toggle('hidden', e.target.value === 'builtin');
     });
@@ -748,7 +787,8 @@
     const reply = await AIEngine.askAiCoach(question, child, growth, nutrition, state.aiSettings);
     chatHistory[chatHistory.length - 1] = {
       role: 'ai',
-      text: `[${reply.source}]\n${reply.text}`
+      source: reply.source,
+      text: reply.text
     };
     renderMealsTab(child, growth, nutrition);
   }
